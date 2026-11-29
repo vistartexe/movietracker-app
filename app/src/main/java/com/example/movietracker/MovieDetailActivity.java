@@ -9,12 +9,16 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.bumptech.glide.Glide;
 import com.example.movietracker.database.DatabaseHelper;
 import com.example.movietracker.model.Movie;
+import com.example.movietracker.network.TmdbClient;
+import com.example.movietracker.network.TmdbMovie;
 import com.example.movietracker.utils.Constants;
 import com.example.movietracker.utils.SessionManager;
 import com.google.android.material.button.MaterialButton;
 
+import java.util.Collections;
 import java.util.Locale;
 
 public class MovieDetailActivity extends AppCompatActivity {
@@ -86,6 +90,7 @@ public class MovieDetailActivity extends AppCompatActivity {
             return;
         }
         showMovie(movie);
+        refreshFromApi();
         findViewById(R.id.btnWatch).setOnClickListener(v -> new androidx.appcompat.app.AlertDialog.Builder(this)
             .setTitle("Cari platform resmi").setMessage("Ketersediaan film belum diverifikasi. Cari judul di platform berikut.")
             .setItems(new String[]{"Netflix", "Prime Video", "Disney+"}, (d, which) -> {
@@ -111,18 +116,53 @@ public class MovieDetailActivity extends AppCompatActivity {
 
     private void showMovie(Movie movie) {
         tvMovieTitle.setText(movie.getTitle());
-        tvMovieGenre.setText(movie.getGenre());
-        tvMovieYear.setText(String.valueOf(movie.getYear()));
-        tvMovieSynopsis.setText(movie.getSynopsis());
 
-        int resId = getResources()
-                .getIdentifier(movie.getPoster(), "drawable", getPackageName());
-        if (resId == 0) {
-            resId = R.drawable.poster_action;
+        String genreText = movie.getGenre();
+        if (movie.getVoteAverage() > 0) {
+            genreText += String.format(Locale.getDefault(), "  •  TMDB ★ %.1f", movie.getVoteAverage());
         }
-        ivMoviePoster.setImageResource(resId);
+        tvMovieGenre.setText(genreText);
+
+        String yearText = movie.getYear() > 0 ? String.valueOf(movie.getYear()) : "";
+        if (movie.getRuntime() > 0) {
+            yearText += (yearText.isEmpty() ? "" : "  •  ") + movie.getRuntime() + " menit";
+        }
+        tvMovieYear.setText(yearText);
+
+        tvMovieSynopsis.setText(movie.getSynopsis().isEmpty()
+                ? "Sinopsis belum tersedia." : movie.getSynopsis());
+
+        String poster = movie.getPoster();
+        if (poster != null && poster.startsWith("http")) {
+            Glide.with(this).load(poster)
+                    .placeholder(R.drawable.poster_action)
+                    .error(R.drawable.poster_action)
+                    .centerCrop()
+                    .into(ivMoviePoster);
+        } else {
+            ivMoviePoster.setImageResource(R.drawable.poster_action);
+        }
 
         showAverageRating(movie);
+    }
+
+    /** Melengkapi data film (durasi, genre, sinopsis) dari TMDB; gagal = tetap pakai data tersimpan. */
+    private void refreshFromApi() {
+        if (!TmdbClient.hasApiKey()) return;
+        TmdbClient.detail(movieId, new TmdbClient.Callback<TmdbMovie>() {
+            @Override
+            public void onSuccess(TmdbMovie result) {
+                if (isFinishing() || isDestroyed()) return;
+                databaseHelper.upsertMovies(Collections.singletonList(result), null);
+                Movie updated = databaseHelper.getMovieById(movieId);
+                if (updated != null) showMovie(updated);
+            }
+
+            @Override
+            public void onError(String message) {
+                // Data cache sudah tampil; cukup abaikan agar tidak mengganggu pengguna
+            }
+        });
     }
 
     private void showAverageRating(Movie movie) {

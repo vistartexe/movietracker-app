@@ -77,21 +77,14 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.btnFilter).setOnClickListener(v -> {
             Intent i = new Intent(this, FeatureActivity.class); i.putExtra("mode", "Filter"); i.putExtra(Constants.EXTRA_USER_ID, userId); startActivity(i);
         });
-        findViewById(R.id.btnNobar).setOnClickListener(v -> {
-            Intent i = new Intent(this, FeatureActivity.class); i.putExtra("mode", "Nobar"); i.putExtra(Constants.EXTRA_USER_ID, userId); startActivity(i);
-        });
         findViewById(R.id.btnAi).setOnClickListener(v -> {
             Intent i = new Intent(this, FeatureActivity.class); i.putExtra("mode", "Ai"); i.putExtra(Constants.EXTRA_USER_ID, userId); startActivity(i);
         });
         findViewById(R.id.btnPlus).setOnClickListener(v -> {
             Intent i = new Intent(this, FeatureActivity.class); i.putExtra("mode", "Plus"); i.putExtra(Constants.EXTRA_USER_ID, userId); startActivity(i);
         });
-        findViewById(R.id.btnHistory).setOnClickListener(v -> {
-            Intent i = new Intent(this, FeatureActivity.class); i.putExtra("mode", "History"); i.putExtra(Constants.EXTRA_USER_ID, userId); startActivity(i);
-        });
         findViewById(R.id.navHome).setOnClickListener(v -> ((android.widget.ScrollView)findViewById(R.id.homeScroll)).smoothScrollTo(0,0));
         findViewById(R.id.navExplore).setOnClickListener(v -> findViewById(R.id.btnPickMovie).performClick());
-        findViewById(R.id.navNobar).setOnClickListener(v -> findViewById(R.id.btnNobar).performClick());
         findViewById(R.id.navFavorite).setOnClickListener(v -> findViewById(R.id.btnMyFavorites).performClick());
         findViewById(R.id.navAi).setOnClickListener(v -> findViewById(R.id.btnAi).performClick());
         // Logout: hapus sesi, kembali ke Login, kosongkan tumpukan Activity

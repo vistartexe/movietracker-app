@@ -8,6 +8,7 @@ import android.widget.BaseAdapter;
 import android.widget.ImageView;
 import android.widget.TextView;
 
+import com.bumptech.glide.Glide;
 import com.example.movietracker.R;
 import com.example.movietracker.model.Movie;
 
@@ -69,22 +70,31 @@ public class MovieAdapter extends BaseAdapter {
 
         holder.tvTitle.setText(movie.getTitle());
         holder.tvGenre.setText(movie.getGenre());
-        holder.tvYear.setText(String.valueOf(movie.getYear()));
+        holder.tvYear.setText(movie.getYear() > 0 ? String.valueOf(movie.getYear()) : "");
 
+        // Rating pengguna aplikasi diutamakan; jika belum ada, tampilkan skor dari TMDB
         if (movie.getRatingCount() > 0) {
             holder.tvRating.setText(String.format(Locale.getDefault(),
                     "★ %.1f (%d rating)", movie.getAverageRating(), movie.getRatingCount()));
+        } else if (movie.getVoteAverage() > 0) {
+            holder.tvRating.setText(String.format(Locale.getDefault(),
+                    "TMDB ★ %.1f / 10", movie.getVoteAverage()));
         } else {
             holder.tvRating.setText("Belum ada rating");
         }
 
-        // Poster diambil dari nama drawable yang tersimpan di kolom "poster"
-        int resId = context.getResources()
-                .getIdentifier(movie.getPoster(), "drawable", context.getPackageName());
-        if (resId == 0) {
-            resId = R.drawable.poster_action; // cadangan jika nama tidak ditemukan
+        // Poster asli dari TMDB (URL); jika tidak ada, pakai gambar cadangan
+        String poster = movie.getPoster();
+        if (poster != null && poster.startsWith("http")) {
+            Glide.with(context).load(poster)
+                    .placeholder(R.drawable.poster_action)
+                    .error(R.drawable.poster_action)
+                    .centerCrop()
+                    .into(holder.ivPoster);
+        } else {
+            Glide.with(context).clear(holder.ivPoster);
+            holder.ivPoster.setImageResource(R.drawable.poster_action);
         }
-        holder.ivPoster.setImageResource(resId);
 
         return convertView;
     }

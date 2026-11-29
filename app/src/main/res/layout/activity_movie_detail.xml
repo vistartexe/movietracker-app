@@ -50,7 +50,7 @@
             <!-- Poster -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
-                android:layout_height="240dp"
+                android:layout_height="360dp"
                 app:cardCornerRadius="12dp"
                 app:cardElevation="0dp">
 
@@ -63,14 +63,8 @@
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:contentDescription="@string/cd_poster"
+                        android:scaleType="centerCrop"
                         tools:src="@drawable/poster_action" />
-
-                    <ImageView
-                        android:layout_width="64dp"
-                        android:layout_height="64dp"
-                        android:layout_gravity="center"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_movie" />
                 </FrameLayout>
             </com.google.android.material.card.MaterialCardView>
 
