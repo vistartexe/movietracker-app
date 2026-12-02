@@ -273,6 +273,16 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return user;
     }
 
+    /** Mengubah password berdasarkan username atau email. */
+    public boolean updatePassword(String usernameOrEmail, String newPassword) {
+        ContentValues values = new ContentValues();
+        values.put("password_hash", PasswordUtil.hashPassword(newPassword));
+        int rows = getWritableDatabase().update(TABLE_USERS, values,
+                "username = ? COLLATE NOCASE OR email = ? COLLATE NOCASE",
+                new String[]{usernameOrEmail, usernameOrEmail});
+        return rows > 0;
+    }
+
     // =====================================================================
     // MOVIES
     // =====================================================================

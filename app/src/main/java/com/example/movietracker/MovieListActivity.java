@@ -63,6 +63,9 @@ public class MovieListActivity extends AppCompatActivity {
         TextView tvScreenTitle = findViewById(R.id.tvScreenTitle);
         tvScreenTitle.setText("Film " + genre);
 
+        com.example.movietracker.utils.AdsHelper.attachBanner(this,
+                findViewById(R.id.adContainerList), userId);
+
         lvMovies = findViewById(R.id.lvMovies);
         tvEmpty = findViewById(R.id.tvEmpty);
         pbLoading = findViewById(R.id.pbLoading);

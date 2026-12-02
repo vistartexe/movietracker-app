@@ -27,9 +27,9 @@
     <string name="btn_go_register">Belum punya akun? Daftar</string>
 
     <!-- Home -->
-    <string name="btn_pick_movie">Pick a Movie</string>
-    <string name="btn_my_favorites">My Favorites</string>
-    <string name="btn_logout">Logout</string>
+    <string name="btn_pick_movie">Pilih Film</string>
+    <string name="btn_my_favorites">Favorit Saya</string>
+    <string name="btn_logout">Keluar</string>
 
     <!-- Genre -->
     <string name="genre_title">Pilih Genre</string>
@@ -48,8 +48,8 @@
     <string name="detail_title">Detail Film</string>
     <string name="label_synopsis">Sinopsis</string>
     <string name="label_rate">Beri Rating</string>
-    <string name="btn_add_favorite">Add to Favorites</string>
-    <string name="btn_submit_rating">Submit Rating</string>
+    <string name="btn_add_favorite">Tambah ke Favorit</string>
+    <string name="btn_submit_rating">Kirim Rating</string>
     <string name="btn_view_favorites">Lihat Daftar Favorit</string>
 
     <!-- Favorit -->

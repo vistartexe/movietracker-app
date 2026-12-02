@@ -118,6 +118,53 @@ public final class TmdbClient {
         });
     }
 
+    /** Film yang sedang tayang di bioskop (halaman 1). */
+    public static void nowPlaying(Callback<List<TmdbMovie>> callback) {
+        nowPlaying(1, callback);
+    }
+
+    public static void nowPlaying(int page, Callback<List<TmdbMovie>> callback) {
+        EXECUTOR.execute(() -> {
+            try {
+                List<TmdbMovie> list = nowPlayingSync(page);
+                MAIN.post(() -> callback.onSuccess(list));
+            } catch (IOException e) {
+                String msg = friendlyMessage(e);
+                MAIN.post(() -> callback.onError(msg));
+            }
+        });
+    }
+
+    /** Film yang sedang tren minggu ini (halaman 1). */
+    public static void trending(Callback<List<TmdbMovie>> callback) {
+        trending(1, callback);
+    }
+
+    public static void trending(int page, Callback<List<TmdbMovie>> callback) {
+        EXECUTOR.execute(() -> {
+            try {
+                List<TmdbMovie> list = trendingSync(page);
+                MAIN.post(() -> callback.onSuccess(list));
+            } catch (IOException e) {
+                String msg = friendlyMessage(e);
+                MAIN.post(() -> callback.onError(msg));
+            }
+        });
+    }
+
+    /** Penyedia streaming/sewa/beli resmi untuk film (wilayah Indonesia). */
+    public static void watchProviders(int movieId, Callback<List<WatchProvider>> callback) {
+        EXECUTOR.execute(() -> {
+            try {
+                List<WatchProvider> list = watchProvidersSync(movieId);
+                MAIN.post(() -> callback.onSuccess(list));
+            } catch (IOException e) {
+                String msg = friendlyMessage(e);
+                MAIN.post(() -> callback.onError(msg));
+            }
+        });
+    }
+
     /** Mengambil detail satu film (durasi, genre lengkap, sinopsis). */
     public static void detail(int movieId, Callback<TmdbMovie> callback) {
         EXECUTOR.execute(() -> {
@@ -147,6 +194,123 @@ public final class TmdbClient {
         if (maxRuntime != null) b.appendQueryParameter("with_runtime.lte", String.valueOf(maxRuntime));
 
         JSONObject json = getJson(b.build().toString());
+        return parseMovieArray(json);
+    }
+
+    /** Film yang sedang tayang di bioskop Indonesia (kombinasi rilis film bioskop Indonesia 2024+ & internasional). */
+    public static List<TmdbMovie> nowPlayingSync(int page) throws IOException {
+        List<TmdbMovie> result = new ArrayList<>();
+        List<Integer> seenIds = new ArrayList<>();
+        int minYear = 2024;
+
+        // 1. Film Lokal Indonesia yang rilis di bioskop tanah air (tahun 2024+)
+        try {
+            Uri.Builder bIndo = baseUri("/discover/movie")
+                    .appendQueryParameter("with_origin_country", "ID")
+                    .appendQueryParameter("primary_release_date.gte", minYear + "-01-01")
+                    .appendQueryParameter("sort_by", "primary_release_date.desc")
+                    .appendQueryParameter("page", String.valueOf(page));
+            JSONObject jsonIndo = getJson(bIndo.build().toString());
+            List<TmdbMovie> indoMovies = parseMovieArray(jsonIndo);
+            for (TmdbMovie m : indoMovies) {
+                if (m != null && m.id != 0 && m.year >= minYear && !seenIds.contains(m.id)) {
+                    seenIds.add(m.id);
+                    result.add(m);
+                }
+            }
+        } catch (Exception ignored) {
+            // Jika request film lokal gagal, tetap lanjut ke endpoint kini tayang
+        }
+
+        // 2. Film Internasional & Rilis Resmi di Wilayah Bioskop Indonesia (region=ID, tahun 2024+)
+        try {
+            Uri.Builder bNow = baseUri("/movie/now_playing")
+                    .appendQueryParameter("region", "ID")
+                    .appendQueryParameter("page", String.valueOf(page));
+            JSONObject jsonNow = getJson(bNow.build().toString());
+            List<TmdbMovie> nowMovies = parseMovieArray(jsonNow);
+
+            // Selipkan (interleave) film internasional agar seimbang dengan film bioskop Indonesia
+            int insertIndex = 1;
+            for (TmdbMovie m : nowMovies) {
+                if (m != null && m.id != 0 && m.year >= minYear && !seenIds.contains(m.id)) {
+                    seenIds.add(m.id);
+                    if (insertIndex < result.size()) {
+                        result.add(insertIndex, m);
+                        insertIndex += 2;
+                    } else {
+                        result.add(m);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            if (result.isEmpty()) {
+                throw new IOException("Gagal mengambil daftar film yang sedang tayang di bioskop", e);
+            }
+        }
+
+        return result;
+    }
+
+    /** Film tren minggu ini, diambil langsung dari endpoint trending TMDB. */
+    public static List<TmdbMovie> trendingSync(int page) throws IOException {
+        Uri.Builder b = baseUri("/trending/movie/week")
+                .appendQueryParameter("page", String.valueOf(page));
+        JSONObject json = getJson(b.build().toString());
+        return parseMovieArray(json);
+    }
+
+    public static List<WatchProvider> watchProvidersSync(int movieId) throws IOException {
+        JSONObject json = getJson(baseUri("/movie/" + movieId + "/watch/providers").build().toString());
+        List<WatchProvider> out = new ArrayList<>();
+        JSONObject results = json.optJSONObject("results");
+        if (results == null) return out;
+        JSONObject region = results.optJSONObject("ID");
+        if (region == null) region = results.optJSONObject("US");
+        if (region == null) return out;
+
+        String fallbackLink = region.optString("link", "");
+        collectProviders(region.optJSONArray("flatrate"), "Streaming", fallbackLink, out);
+        collectProviders(region.optJSONArray("free"), "Gratis", fallbackLink, out);
+        collectProviders(region.optJSONArray("ads"), "Dengan iklan", fallbackLink, out);
+        if (out.isEmpty()) {
+            collectProviders(region.optJSONArray("rent"), "Sewa", fallbackLink, out);
+            collectProviders(region.optJSONArray("buy"), "Beli", fallbackLink, out);
+        }
+        return out;
+    }
+
+    private static void collectProviders(JSONArray array, String type, String fallbackLink,
+                                         List<WatchProvider> out) {
+        if (array == null) return;
+        for (int i = 0; i < array.length(); i++) {
+            JSONObject o = array.optJSONObject(i);
+            if (o == null) continue;
+            String name = o.optString("provider_name", "").trim();
+            if (name.isEmpty()) continue;
+
+            boolean duplicate = false;
+            for (WatchProvider existing : out) {
+                if (existing.name.equalsIgnoreCase(name)) {
+                    duplicate = true;
+                    break;
+                }
+            }
+            if (duplicate) continue;
+
+            WatchProvider p = new WatchProvider();
+            p.name = name;
+            p.type = type;
+            p.link = fallbackLink;
+            String logo = o.optString("logo_path", "");
+            if (!logo.isEmpty() && !logo.equals("null")) {
+                p.logoUrl = "https://image.tmdb.org/t/p/w92" + logo;
+            }
+            out.add(p);
+        }
+    }
+
+    private static List<TmdbMovie> parseMovieArray(JSONObject json) throws IOException {
         List<TmdbMovie> list = new ArrayList<>();
         try {
             JSONArray results = json.optJSONArray("results");

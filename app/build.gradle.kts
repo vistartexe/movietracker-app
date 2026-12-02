@@ -57,6 +57,12 @@ dependencies {
     // Memuat poster film dari URL (TMDB)
     implementation(libs.glide)
 
+    // Carousel film tren
+    implementation(libs.recyclerview)
+
+    // Iklan banner AdMob untuk pengguna Gratis
+    implementation(libs.ads)
+
     testImplementation(libs.junit)
     androidTestImplementation(libs.ext.junit)
     androidTestImplementation(libs.espresso.core)
