@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_image"
+    android:background="@drawable/bg_app"
     android:fitsSystemWindows="true"
     android:orientation="vertical">
 
@@ -85,11 +85,7 @@
                         android:gravity="center"
                         android:orientation="vertical">
 
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="💥"
-                            android:textSize="44sp" />
+                        <ImageView android:layout_width="48dp" android:layout_height="48dp" android:padding="8dp" android:background="@drawable/ui_icon_bg" android:src="@drawable/ui_bolt" android:importantForAccessibility="no"/>
 
                         <TextView
                             android:layout_width="wrap_content"
@@ -125,18 +121,14 @@
                         android:gravity="center"
                         android:orientation="vertical">
 
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="😂"
-                            android:textSize="44sp" />
+                        <ImageView android:layout_width="48dp" android:layout_height="48dp" android:padding="8dp" android:background="@drawable/ui_icon_bg" android:src="@drawable/ui_smile" android:importantForAccessibility="no"/>
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
                             android:text="@string/genre_comedy"
-                            android:textColor="@color/black"
+                            android:textColor="@color/white"
                             android:textSize="18sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -173,11 +165,7 @@
                         android:gravity="center"
                         android:orientation="vertical">
 
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="👻"
-                            android:textSize="44sp" />
+                        <ImageView android:layout_width="48dp" android:layout_height="48dp" android:padding="8dp" android:background="@drawable/ui_icon_bg" android:src="@drawable/ui_ghost" android:importantForAccessibility="no"/>
 
                         <TextView
                             android:layout_width="wrap_content"
@@ -213,11 +201,7 @@
                         android:gravity="center"
                         android:orientation="vertical">
 
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="💖"
-                            android:textSize="44sp" />
+                        <ImageView android:layout_width="48dp" android:layout_height="48dp" android:padding="8dp" android:background="@drawable/ui_icon_bg" android:src="@drawable/ui_heart" android:importantForAccessibility="no"/>
 
                         <TextView
                             android:layout_width="wrap_content"
@@ -255,11 +239,7 @@
                         android:gravity="center"
                         android:orientation="vertical">
 
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="🚀"
-                            android:textSize="44sp" />
+                        <ImageView android:layout_width="48dp" android:layout_height="48dp" android:padding="8dp" android:background="@drawable/ui_icon_bg" android:src="@drawable/ui_rocket" android:importantForAccessibility="no"/>
 
                         <TextView
                             android:layout_width="wrap_content"
@@ -274,4 +254,18 @@
 
         </LinearLayout>
     </ScrollView>
+
+    <LinearLayout
+        android:id="@+id/adContainerGenre"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_marginTop="4dp"
+        android:layout_marginEnd="12dp"
+        android:layout_marginBottom="6dp"
+        android:background="@drawable/bg_ad_container"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="4dp"
+        android:visibility="gone" />
 </LinearLayout>

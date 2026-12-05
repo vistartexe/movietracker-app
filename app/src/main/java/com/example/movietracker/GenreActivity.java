@@ -24,6 +24,9 @@ public class GenreActivity extends AppCompatActivity {
 
         setContentView(R.layout.activity_genre);
 
+        com.example.movietracker.utils.AdsHelper.attachBanner(this,
+                findViewById(R.id.adContainerGenre), userId);
+
         findViewById(R.id.ibBack).setOnClickListener(v -> finish());
 
         findViewById(R.id.cardAction).setOnClickListener(v ->

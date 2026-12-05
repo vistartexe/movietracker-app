@@ -8,6 +8,7 @@ import android.database.sqlite.SQLiteOpenHelper;
 
 import com.example.movietracker.model.Movie;
 import com.example.movietracker.model.User;
+import com.example.movietracker.network.TmdbMovie;
 import com.example.movietracker.utils.Constants;
 import com.example.movietracker.utils.PasswordUtil;
 
@@ -17,11 +18,12 @@ import java.util.List;
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DB_NAME = "movie_picker.db";
-    private static final int DB_VERSION = 1;
+    private static final int DB_VERSION = 3;
 
     // ===== Nama tabel =====
     private static final String TABLE_USERS = "users";
     private static final String TABLE_MOVIES = "movies";
+    private static final String TABLE_MOVIE_GENRES = "movie_genres";
     private static final String TABLE_FAVORITES = "favorites";
     private static final String TABLE_RATINGS = "ratings";
 
@@ -34,6 +36,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     // Query dasar untuk mengambil film + rata-rata rating (dipakai berulang)
     private static final String MOVIE_SELECT =
             "SELECT m.id, m.title, m.genre, m.year, m.synopsis, m.poster, "
+                    + "m.runtime, m.vote_average, "
                     + "COALESCE(AVG(r.score), 0) AS avg_rating, "
                     + "COUNT(r.id) AS rating_count "
                     + "FROM movies m "
@@ -59,13 +62,70 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 + "email TEXT NOT NULL UNIQUE COLLATE NOCASE, "
                 + "password_hash TEXT NOT NULL)");
 
+        createMovieTables(db);
+    }
+
+    @Override
+    public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+        if (oldVersion < 3) {
+            // Versi 3: film berasal dari API TMDB. Data film contoh lama (beserta favorit/rating
+            // yang menunjuk ke film itu) dibuang; akun pengguna TETAP dipertahankan.
+            dropMovieTables(db);
+            createMovieTables(db);
+        }
+        rebuildIfSchemaInvalid(db);
+    }
+
+    @Override
+    public void onDowngrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+        // Default Android melempar exception saat downgrade (aplikasi langsung tertutup).
+        rebuildIfSchemaInvalid(db);
+    }
+
+    /**
+     * Database lama dipertahankan jika skemanya masih cocok. Jika tabel users dari versi
+     * lama tidak punya kolom yang dibutuhkan (mis. password_hash), query login akan
+     * melempar SQLiteException dan aplikasi crash, sehingga tabel dibuat ulang.
+     */
+    private void rebuildIfSchemaInvalid(SQLiteDatabase db) {
+        if (hasColumns(db, TABLE_USERS, "id", "full_name", "username", "email", "password_hash")
+                && hasColumns(db, TABLE_MOVIES, "id", "title", "genre", "year", "synopsis", "poster",
+                        "runtime", "vote_average")
+                && hasColumns(db, TABLE_MOVIE_GENRES, "movie_id", "genre")
+                && hasColumns(db, TABLE_FAVORITES, "id", "user_id", "movie_id")
+                && hasColumns(db, TABLE_RATINGS, "id", "user_id", "movie_id", "score", "updated_at")) {
+            return;
+        }
+        dropMovieTables(db);
+        db.execSQL("DROP TABLE IF EXISTS " + TABLE_USERS);
+        onCreate(db);
+    }
+
+    private void dropMovieTables(SQLiteDatabase db) {
+        db.execSQL("DROP TABLE IF EXISTS " + TABLE_RATINGS);
+        db.execSQL("DROP TABLE IF EXISTS " + TABLE_FAVORITES);
+        db.execSQL("DROP TABLE IF EXISTS " + TABLE_MOVIE_GENRES);
+        db.execSQL("DROP TABLE IF EXISTS " + TABLE_MOVIES);
+    }
+
+    private void createMovieTables(SQLiteDatabase db) {
+        // id film = ID film di TMDB (bukan autoincrement)
         db.execSQL("CREATE TABLE " + TABLE_MOVIES + " ("
-                + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                + "id INTEGER PRIMARY KEY, "
                 + "title TEXT NOT NULL, "
+                + "genre TEXT NOT NULL DEFAULT '', "
+                + "year INTEGER NOT NULL DEFAULT 0, "
+                + "synopsis TEXT NOT NULL DEFAULT '', "
+                + "poster TEXT NOT NULL DEFAULT '', "
+                + "runtime INTEGER NOT NULL DEFAULT 0, "
+                + "vote_average REAL NOT NULL DEFAULT 0)");
+
+        // Satu film bisa masuk beberapa genre aplikasi (mis. Action + Sci-Fi)
+        db.execSQL("CREATE TABLE " + TABLE_MOVIE_GENRES + " ("
+                + "movie_id INTEGER NOT NULL, "
                 + "genre TEXT NOT NULL, "
-                + "year INTEGER NOT NULL, "
-                + "synopsis TEXT NOT NULL, "
-                + "poster TEXT NOT NULL)");
+                + "PRIMARY KEY (movie_id, genre), "
+                + "FOREIGN KEY (movie_id) REFERENCES movies(id) ON DELETE CASCADE)");
 
         db.execSQL("CREATE TABLE " + TABLE_FAVORITES + " ("
                 + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
@@ -84,100 +144,74 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 + "UNIQUE (user_id, movie_id), "
                 + "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE, "
                 + "FOREIGN KEY (movie_id) REFERENCES movies(id) ON DELETE CASCADE)");
-
-        insertInitialMovies(db);
     }
 
-    @Override
-    public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        // Untuk tugas kuliah: hapus semua tabel lalu buat ulang.
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_RATINGS);
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_FAVORITES);
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_MOVIES);
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_USERS);
-        onCreate(db);
+    private boolean hasColumns(SQLiteDatabase db, String table, String... required) {
+        java.util.Set<String> found = new java.util.HashSet<>();
+        Cursor c = db.rawQuery("PRAGMA table_info(" + table + ")", null);
+        try {
+            int nameIdx = c.getColumnIndex("name");
+            while (c.moveToNext()) {
+                found.add(c.getString(nameIdx).toLowerCase(java.util.Locale.ROOT));
+            }
+        } finally {
+            c.close();
+        }
+        for (String col : required) {
+            if (!found.contains(col)) return false;
+        }
+        return true;
     }
 
     // =====================================================================
-    // DATA AWAL FILM (15 film, masing-masing genre 3 film)
+    // SIMPAN FILM DARI TMDB
     // =====================================================================
 
-    private void insertInitialMovies(SQLiteDatabase db) {
-        // ----- Action -----
-        addMovie(db, "Mad Max: Fury Road", Constants.GENRE_ACTION, 2015,
-                "Di gurun pasca-kiamat, Furiosa melarikan diri bersama lima perempuan "
-                        + "dari penguasa tiran. Max terseret dalam pengejaran penuh ledakan "
-                        + "yang berlangsung hampir sepanjang film.", "poster_action");
-        addMovie(db, "John Wick", Constants.GENRE_ACTION, 2014,
-                "Seorang mantan pembunuh bayaran pensiun dan hidup tenang, hingga "
-                        + "kehilangan sesuatu yang berharga. Ia kembali ke dunia lamanya "
-                        + "untuk membalas dendam.", "poster_action");
-        addMovie(db, "The Dark Knight", Constants.GENRE_ACTION, 2008,
-                "Batman, Jim Gordon, dan Harvey Dent berusaha membersihkan Gotham dari "
-                        + "kejahatan, namun muncul Joker yang ingin menjerumuskan kota "
-                        + "ke dalam kekacauan.", "poster_action");
+    /**
+     * Menyimpan (cache) film hasil API TMDB. Film yang sudah ada DIPERBARUI dengan UPDATE
+     * (bukan REPLACE) agar favorit & rating pengguna yang menunjuk ke film itu tidak ikut terhapus
+     * oleh ON DELETE CASCADE.
+     *
+     * @param extraGenre genre aplikasi yang sedang dibuka pengguna (boleh null); film tetap
+     *                   dikaitkan ke genre aplikasi lain sesuai data TMDB-nya.
+     */
+    public void upsertMovies(List<TmdbMovie> movies, String extraGenre) {
+        if (movies == null || movies.isEmpty()) return;
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            for (TmdbMovie m : movies) {
+                if (m.title.isEmpty()) continue;
 
-        // ----- Comedy -----
-        addMovie(db, "Superbad", Constants.GENRE_COMEDY, 2007,
-                "Dua sahabat SMA berusaha mendapatkan minuman untuk pesta sebelum lulus. "
-                        + "Rencana sederhana itu berubah menjadi petualangan kacau semalaman.",
-                "poster_comedy");
-        addMovie(db, "The Hangover", Constants.GENRE_COMEDY, 2009,
-                "Tiga sahabat terbangun setelah pesta lajang di Las Vegas tanpa ingat "
-                        + "apa pun, dan calon pengantin pria menghilang.", "poster_comedy");
-        addMovie(db, "Home Alone", Constants.GENRE_COMEDY, 1990,
-                "Seorang anak laki-laki tak sengaja tertinggal di rumah saat keluarganya "
-                        + "berlibur, lalu harus menjaga rumah dari dua pencuri.",
-                "poster_comedy");
+                ContentValues v = new ContentValues();
+                v.put("title", m.title);
+                if (!m.genreLabel.isEmpty()) v.put("genre", m.genreLabel);
+                if (m.year > 0) v.put("year", m.year);
+                if (!m.overview.isEmpty()) v.put("synopsis", m.overview);
+                if (!m.posterUrl.isEmpty()) v.put("poster", m.posterUrl);
+                if (m.runtime > 0) v.put("runtime", m.runtime);
+                v.put("vote_average", m.voteAverage);
 
-        // ----- Horror -----
-        addMovie(db, "Get Out", Constants.GENRE_HORROR, 2017,
-                "Seorang fotografer mengunjungi keluarga pacarnya di pedesaan. "
-                        + "Perlahan ia menyadari ada hal mengerikan di balik keramahan "
-                        + "mereka.", "poster_horror");
-        addMovie(db, "The Conjuring", Constants.GENRE_HORROR, 2013,
-                "Pasangan penyelidik paranormal membantu sebuah keluarga yang rumah "
-                        + "barunya diganggu kekuatan gelap.", "poster_horror");
-        addMovie(db, "A Quiet Place", Constants.GENRE_HORROR, 2018,
-                "Sebuah keluarga bertahan hidup dalam keheningan total karena makhluk "
-                        + "buas memburu setiap sumber suara.", "poster_horror");
+                int rows = db.update(TABLE_MOVIES, v, "id = ?", new String[]{String.valueOf(m.id)});
+                if (rows == 0) {
+                    v.put("id", m.id);
+                    if (!v.containsKey("genre") && extraGenre != null) v.put("genre", extraGenre);
+                    db.insert(TABLE_MOVIES, null, v);
+                }
 
-        // ----- Romance -----
-        addMovie(db, "Titanic", Constants.GENRE_ROMANCE, 1997,
-                "Kisah cinta Jack dan Rose, dua penumpang dari kelas sosial berbeda, "
-                        + "di atas kapal mewah yang ditakdirkan karam.", "poster_romance");
-        addMovie(db, "The Notebook", Constants.GENRE_ROMANCE, 2004,
-                "Seorang lelaki membacakan kisah cinta masa muda kepada seorang "
-                        + "perempuan tua yang mulai kehilangan ingatannya.",
-                "poster_romance");
-        addMovie(db, "La La Land", Constants.GENRE_ROMANCE, 2016,
-                "Seorang pianis jazz dan calon aktris bertemu di Los Angeles, saling "
-                        + "jatuh cinta, dan diuji oleh impian masing-masing.",
-                "poster_romance");
-
-        // ----- Sci-Fi -----
-        addMovie(db, "Inception", Constants.GENRE_SCIFI, 2010,
-                "Seorang pencuri yang menyusup ke dalam mimpi mendapat tugas "
-                        + "menanamkan sebuah ide ke benak target.", "poster_scifi");
-        addMovie(db, "Interstellar", Constants.GENRE_SCIFI, 2014,
-                "Saat Bumi tak lagi layak huni, sekelompok astronot menembus lubang "
-                        + "cacing untuk mencari rumah baru bagi umat manusia.",
-                "poster_scifi");
-        addMovie(db, "The Matrix", Constants.GENRE_SCIFI, 1999,
-                "Seorang peretas mengetahui bahwa dunia yang ia kenal ternyata "
-                        + "simulasi, dan ia terlibat dalam perlawanan terhadap mesin.",
-                "poster_scifi");
-    }
-
-    private void addMovie(SQLiteDatabase db, String title, String genre, int year,
-                          String synopsis, String poster) {
-        ContentValues values = new ContentValues();
-        values.put("title", title);
-        values.put("genre", genre);
-        values.put("year", year);
-        values.put("synopsis", synopsis);
-        values.put("poster", poster);
-        db.insert(TABLE_MOVIES, null, values);
+                List<String> genres = new ArrayList<>(m.appGenres);
+                if (extraGenre != null && !genres.contains(extraGenre)) genres.add(extraGenre);
+                for (String g : genres) {
+                    ContentValues gv = new ContentValues();
+                    gv.put("movie_id", m.id);
+                    gv.put("genre", g);
+                    db.insertWithOnConflict(TABLE_MOVIE_GENRES, null, gv, SQLiteDatabase.CONFLICT_IGNORE);
+                }
+            }
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
     }
 
     // =====================================================================
@@ -239,15 +273,32 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return user;
     }
 
+    /** Mengubah password berdasarkan username atau email. */
+    public boolean updatePassword(String usernameOrEmail, String newPassword) {
+        ContentValues values = new ContentValues();
+        values.put("password_hash", PasswordUtil.hashPassword(newPassword));
+        int rows = getWritableDatabase().update(TABLE_USERS, values,
+                "username = ? COLLATE NOCASE OR email = ? COLLATE NOCASE",
+                new String[]{usernameOrEmail, usernameOrEmail});
+        return rows > 0;
+    }
+
     // =====================================================================
     // MOVIES
     // =====================================================================
 
-    /** Mengambil semua film dalam satu genre, lengkap dengan rata-rata rating. */
+    /** Semua film yang sudah tersimpan (cache), lengkap dengan rata-rata rating. */
+    public List<Movie> getAllMovies() {
+        return readMovieList(getReadableDatabase().rawQuery(
+                MOVIE_SELECT + " GROUP BY m.id ORDER BY m.vote_average DESC, m.title ASC", null));
+    }
+
+    /** Film tersimpan untuk satu genre aplikasi, diurutkan dari skor TMDB tertinggi. */
     public List<Movie> getMoviesByGenre(String genre) {
         SQLiteDatabase db = getReadableDatabase();
         Cursor cursor = db.rawQuery(
-                MOVIE_SELECT + "WHERE m.genre = ? GROUP BY m.id ORDER BY m.title ASC",
+                MOVIE_SELECT + "INNER JOIN movie_genres g ON g.movie_id = m.id "
+                        + "WHERE g.genre = ? GROUP BY m.id ORDER BY m.vote_average DESC, m.title ASC",
                 new String[]{genre});
         return readMovieList(cursor);
     }
@@ -283,6 +334,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 cursor.getInt(cursor.getColumnIndexOrThrow("year")),
                 cursor.getString(cursor.getColumnIndexOrThrow("synopsis")),
                 cursor.getString(cursor.getColumnIndexOrThrow("poster")),
+                cursor.getInt(cursor.getColumnIndexOrThrow("runtime")),
+                cursor.getDouble(cursor.getColumnIndexOrThrow("vote_average")),
                 cursor.getDouble(cursor.getColumnIndexOrThrow("avg_rating")),
                 cursor.getInt(cursor.getColumnIndexOrThrow("rating_count")));
     }

@@ -3,29 +3,34 @@
     <color name="white">#FFFFFF</color>
     <color name="black">#000000</color>
 
-    <!-- Latar dan permukaan (tema bioskop gelap) -->
-    <color name="bg_dark">#0D0D10</color>
-    <color name="surface">#1B1B21</color>
-    <color name="divider">#33333D</color>
-    <color name="input_stroke_default">#5C5C69</color>
+    <!-- Latar dan permukaan (tema bioskop hangat / oranye MovieTracker) -->
+    <color name="bg_dark">#120C09</color>
+    <color name="bg_dark_2">#1B110C</color>
+    <color name="surface">#251812</color>
+    <color name="surface_elevated">#312018</color>
+    <color name="divider">#473026</color>
+    <color name="input_stroke_default">#7A5747</color>
 
-    <!-- Aksen -->
-    <color name="accent_red">#E50914</color>
-    <color name="accent_red_dark">#B20710</color>
-    <color name="accent_orange">#FF7A1A</color>
+    <!-- Aksen oranye dari logo MovieTracker -->
+    <color name="accent_red">#FF6B00</color>
+    <color name="accent_red_dark">#D95300</color>
+    <color name="accent_orange">#FFA133</color>
+    <color name="accent_gold">#FFC85C</color>
+    <color name="accent_soft">#33FF9A2E</color>
+    <color name="accent_soft_stroke">#66FF9A2E</color>
 
     <!-- Teks -->
-    <color name="text_primary">#FFFFFF</color>
-    <color name="text_secondary">#B0B0BA</color>
+    <color name="text_primary">#FFF8F3</color>
+    <color name="text_secondary">#CBB7AA</color>
 
     <!-- Rating -->
-    <color name="star_yellow">#FFC107</color>
-    <color name="star_empty">#4A4A55</color>
+    <color name="star_yellow">#FFC857</color>
+    <color name="star_empty">#5A4034</color>
 
     <!-- Warna kartu genre -->
-    <color name="genre_action">#D32F2F</color>
-    <color name="genre_comedy">#F9A825</color>
-    <color name="genre_horror">#4A148C</color>
-    <color name="genre_romance">#C2185B</color>
-    <color name="genre_scifi">#0277BD</color>
+    <color name="genre_action">#D4451F</color>
+    <color name="genre_comedy">#E8A413</color>
+    <color name="genre_horror">#63205E</color>
+    <color name="genre_romance">#C0396C</color>
+    <color name="genre_scifi">#166C9E</color>
 </resources>

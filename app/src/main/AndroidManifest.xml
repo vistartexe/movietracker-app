@@ -1,13 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+
     <application
+        android:name=".MovieTrackerApp"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:label="MovieTracker"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.MoviePicker">
+
+        <!-- ID aplikasi UJI AdMob resmi Google. Ganti dengan ID produksi sebelum rilis. -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="ca-app-pub-3940256099942544~3347511713" />
 
         <!-- Halaman pertama yang dibuka (launcher) -->
         <activity
@@ -46,6 +56,19 @@
             android:name=".FavoriteActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".ForgotPasswordActivity"
+            android:exported="false" />
+
+        <activity android:name=".FeatureActivity" android:exported="false" />
+
+        <activity
+            android:name=".TicketActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".NearbyCinemaActivity"
+            android:exported="false" />
     </application>
 
 </manifest>

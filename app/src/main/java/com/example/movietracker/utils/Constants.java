@@ -26,6 +26,7 @@ public class Constants {
     public static final String GENRE_ROMANCE = "Romance";
     public static final String GENRE_SCIFI = "Sci-Fi";
 
+
     private Constants() {
         // Kelas utilitas, tidak perlu dibuat objeknya
     }

@@ -18,25 +18,14 @@
         android:orientation="horizontal"
         android:padding="12dp">
 
-        <!-- Poster + ikon film -->
-        <FrameLayout
+        <!-- Poster film (TMDB) -->
+        <ImageView
+            android:id="@+id/ivPoster"
             android:layout_width="84dp"
-            android:layout_height="118dp">
-
-            <ImageView
-                android:id="@+id/ivPoster"
-                android:layout_width="match_parent"
-                android:layout_height="113dp"
-                android:contentDescription="@string/cd_poster"
-                tools:src="@drawable/poster_action" />
-
-            <ImageView
-                android:layout_width="32dp"
-                android:layout_height="32dp"
-                android:layout_gravity="center"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_movie" />
-        </FrameLayout>
+            android:layout_height="126dp"
+            android:contentDescription="@string/cd_poster"
+            android:scaleType="centerCrop"
+            tools:src="@drawable/poster_action" />
 
         <!-- Informasi film -->
         <LinearLayout

@@ -41,6 +41,9 @@ public class FavoriteActivity extends AppCompatActivity {
         lvFavorites = findViewById(R.id.lvFavorites);
         tvEmptyFavorites = findViewById(R.id.tvEmptyFavorites);
 
+        com.example.movietracker.utils.AdsHelper.attachBanner(this,
+                findViewById(R.id.adContainerFavorites), userId);
+
         findViewById(R.id.ibBack).setOnClickListener(v -> finish());
 
         // Favorit -> Detail Film (userId ikut dikirim)
