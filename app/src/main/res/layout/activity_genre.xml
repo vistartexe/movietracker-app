@@ -85,7 +85,7 @@
                         android:gravity="center"
                         android:orientation="vertical">
 
-                        <ImageView android:layout_width="48dp" android:layout_height="48dp" android:padding="8dp" android:background="@drawable/ui_icon_bg" android:src="@drawable/ui_bolt" android:importantForAccessibility="no"/>
+                        <ImageView android:layout_width="44dp" android:layout_height="44dp" android:src="@drawable/ui_bolt" android:importantForAccessibility="no"/>
 
                         <TextView
                             android:layout_width="wrap_content"
@@ -121,7 +121,7 @@
                         android:gravity="center"
                         android:orientation="vertical">
 
-                        <ImageView android:layout_width="48dp" android:layout_height="48dp" android:padding="8dp" android:background="@drawable/ui_icon_bg" android:src="@drawable/ui_smile" android:importantForAccessibility="no"/>
+                        <ImageView android:layout_width="44dp" android:layout_height="44dp" android:src="@drawable/ui_smile" android:importantForAccessibility="no"/>
 
                         <TextView
                             android:layout_width="wrap_content"
@@ -165,7 +165,7 @@
                         android:gravity="center"
                         android:orientation="vertical">
 
-                        <ImageView android:layout_width="48dp" android:layout_height="48dp" android:padding="8dp" android:background="@drawable/ui_icon_bg" android:src="@drawable/ui_ghost" android:importantForAccessibility="no"/>
+                        <ImageView android:layout_width="44dp" android:layout_height="44dp" android:src="@drawable/ui_ghost" android:importantForAccessibility="no"/>
 
                         <TextView
                             android:layout_width="wrap_content"
@@ -201,7 +201,7 @@
                         android:gravity="center"
                         android:orientation="vertical">
 
-                        <ImageView android:layout_width="48dp" android:layout_height="48dp" android:padding="8dp" android:background="@drawable/ui_icon_bg" android:src="@drawable/ui_heart" android:importantForAccessibility="no"/>
+                        <ImageView android:layout_width="44dp" android:layout_height="44dp" android:src="@drawable/ui_heart" android:importantForAccessibility="no"/>
 
                         <TextView
                             android:layout_width="wrap_content"
@@ -215,10 +215,16 @@
                 </com.google.android.material.card.MaterialCardView>
             </LinearLayout>
 
-            <!-- Baris 3: Sci-Fi (lebar penuh) -->
+            <!-- Baris 3: Sci-Fi & Fantasy -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/cardScifi"
-                    android:layout_width="match_parent"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
                     android:layout_height="150dp"
                     android:layout_margin="6dp"
                     android:clickable="true"
@@ -239,7 +245,7 @@
                         android:gravity="center"
                         android:orientation="vertical">
 
-                        <ImageView android:layout_width="48dp" android:layout_height="48dp" android:padding="8dp" android:background="@drawable/ui_icon_bg" android:src="@drawable/ui_rocket" android:importantForAccessibility="no"/>
+                        <ImageView android:layout_width="44dp" android:layout_height="44dp" android:src="@drawable/ui_rocket" android:importantForAccessibility="no"/>
 
                         <TextView
                             android:layout_width="wrap_content"
@@ -251,6 +257,43 @@
                             android:textStyle="bold" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardFantasy"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="150dp"
+                    android:layout_margin="6dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    app:cardCornerRadius="20dp"
+                    app:cardElevation="4dp">
+
+                    <ImageView
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:src="@drawable/poster_fantasy"
+                        android:scaleType="centerCrop"
+                        android:contentDescription="Fantasy Genre" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:gravity="center"
+                        android:orientation="vertical">
+
+                        <ImageView android:layout_width="44dp" android:layout_height="44dp" android:src="@drawable/ui_wand" android:importantForAccessibility="no"/>
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:text="@string/genre_fantasy"
+                            android:textColor="@color/white"
+                            android:textSize="18sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+            </LinearLayout>
 
         </LinearLayout>
     </ScrollView>

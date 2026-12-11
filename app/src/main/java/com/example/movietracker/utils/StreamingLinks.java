@@ -78,6 +78,17 @@ public final class StreamingLinks {
                 + Uri.encode((movieTitle == null ? "" : movieTitle.trim()) + " tonton streaming resmi");
     }
 
+    /** Jadwal film di jaringan bioskop tertentu (pencarian terarah ke nama bioskop + judul). */
+    public static String cinemaScheduleUrl(String cinemaName, String movieTitle) {
+        String t = movieTitle == null ? "" : movieTitle.trim();
+        return "https://www.google.com/search?q=" + Uri.encode("jadwal " + t + " " + cinemaName);
+    }
+
+    /** Peta: bioskop terdekat dari jaringan tertentu. */
+    public static String cinemaMapsUrl(String cinemaName) {
+        return "https://www.google.com/maps/search/?api=1&query=" + Uri.encode(cinemaName);
+    }
+
     public static String mapsSearchUrl(String query, double lat, double lng) {
         return "https://www.google.com/maps/search/?api=1&query="
                 + Uri.encode(query + " " + lat + "," + lng);

@@ -39,6 +39,8 @@ public class GenreActivity extends AppCompatActivity {
                 openMovieList(Constants.GENRE_ROMANCE));
         findViewById(R.id.cardScifi).setOnClickListener(v ->
                 openMovieList(Constants.GENRE_SCIFI));
+        findViewById(R.id.cardFantasy).setOnClickListener(v ->
+                openMovieList(Constants.GENRE_FANTASY));
     }
 
     /** ALUR 3: Genre -> Daftar Film. Mengirim genre (dan userId) lewat Intent. */

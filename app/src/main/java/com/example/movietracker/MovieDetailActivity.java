@@ -92,7 +92,7 @@ public class MovieDetailActivity extends AppCompatActivity {
         refreshFromApi();
         loadWatchProviders();
 
-        findViewById(R.id.btnWatch).setOnClickListener(v -> showWatchOptions());
+        findViewById(R.id.btnWatch).setOnClickListener(v -> checkCinemaThenShow());
         findViewById(R.id.btnTickets).setOnClickListener(v -> openTicketPage());
         refreshFavoriteButton();
         refreshUserRating();
@@ -193,10 +193,43 @@ public class MovieDetailActivity extends AppCompatActivity {
         });
     }
 
-    private void showWatchOptions() {
+    /** Pastikan dulu lewat TMDB apakah film ini memang tayang di bioskop Indonesia. */
+    private void checkCinemaThenShow() {
+        if (!TmdbClient.hasApiKey()) {
+            showWatchOptions(false);
+            return;
+        }
+        Toast.makeText(this, "Mengecek bioskop yang memutar film ini...", Toast.LENGTH_SHORT).show();
+        TmdbClient.isNowPlayingInCinemas(movieId, new TmdbClient.Callback<Boolean>() {
+            @Override
+            public void onSuccess(Boolean inCinemas) {
+                if (isFinishing() || isDestroyed()) return;
+                showWatchOptions(Boolean.TRUE.equals(inCinemas));
+            }
+
+            @Override
+            public void onError(String message) {
+                if (isFinishing() || isDestroyed()) return;
+                showWatchOptions(false);
+            }
+        });
+    }
+
+    private void showWatchOptions(boolean inCinemas) {
         List<String> labels = new ArrayList<>();
         List<String> urls = new ArrayList<>();
         String title = tvMovieTitle.getText() == null ? "" : tvMovieTitle.getText().toString().trim();
+
+        // Hanya ditampilkan jika TMDB mengonfirmasi film sedang tayang di bioskop Indonesia.
+        if (inCinemas) {
+            String[] cinemas = {"Cinema XXI", "CGV", "Cinépolis", "TIX ID"};
+            for (String c : cinemas) {
+                labels.add("🎬 Jadwal di " + c);
+                urls.add(StreamingLinks.cinemaScheduleUrl(c, title));
+            }
+            labels.add("📍 Bioskop terdekat di peta");
+            urls.add(StreamingLinks.cinemaMapsUrl("bioskop terdekat"));
+        }
 
         // Penyedia yang benar-benar dilaporkan TMDB untuk film ini.
         for (WatchProvider p : watchProviders) {
@@ -232,7 +265,9 @@ public class MovieDetailActivity extends AppCompatActivity {
 
         new androidx.appcompat.app.AlertDialog.Builder(this)
                 .setTitle("Tonton di mana")
-                .setMessage("Pilih platform resmi. Ketersediaan dapat berubah tergantung wilayah dan langganan.")
+                .setMessage(inCinemas
+                        ? "Film ini sedang tayang di bioskop Indonesia (data TMDB). Pilih bioskop untuk melihat jadwalnya, atau platform streaming di bawah."
+                        : "Film ini tidak terdaftar sedang tayang di bioskop Indonesia. Pilih platform resmi. Ketersediaan dapat berubah tergantung wilayah dan langganan.")
                 .setItems(labels.toArray(new String[0]), (d, which) -> {
                     if (which >= 0 && which < urls.size()) {
                         openOfficial(urls.get(which));

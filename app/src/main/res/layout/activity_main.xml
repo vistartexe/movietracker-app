@@ -35,7 +35,7 @@
                 <ImageView
                     android:layout_width="46dp"
                     android:layout_height="46dp"
-                    android:background="@drawable/bg_logo_apk"
+                    android:background="@drawable/bg_logo_apk_small"
                     android:contentDescription="@string/cd_logo"
                     android:padding="3dp"
                     android:src="@drawable/ic_launcher_playstore" />

@@ -39,6 +39,7 @@
     <string name="genre_horror">Horror</string>
     <string name="genre_romance">Romance</string>
     <string name="genre_scifi">Sci-Fi</string>
+    <string name="genre_fantasy">Fantasy</string>
 
     <!-- Daftar film -->
     <string name="movie_list_title">Daftar Film</string>

@@ -105,7 +105,9 @@
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="22dp"
                     android:hint="@string/hint_password"
-                    app:endIconMode="password_toggle">
+                    app:endIconMode="password_toggle"
+                    app:startIconDrawable="@drawable/ui_lock"
+                    app:startIconTint="@color/accent_orange">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etPassword"

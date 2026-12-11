@@ -58,6 +58,7 @@ public final class TmdbClient {
         APP_GENRE_IDS.put("Horror", 27);
         APP_GENRE_IDS.put("Romance", 10749);
         APP_GENRE_IDS.put("Sci-Fi", 878);
+        APP_GENRE_IDS.put("Fantasy", 14);
 
         GENRE_NAMES.put(28, "Action");
         GENRE_NAMES.put(12, "Adventure");
@@ -158,6 +159,39 @@ public final class TmdbClient {
             try {
                 List<WatchProvider> list = watchProvidersSync(movieId);
                 MAIN.post(() -> callback.onSuccess(list));
+            } catch (IOException e) {
+                String msg = friendlyMessage(e);
+                MAIN.post(() -> callback.onError(msg));
+            }
+        });
+    }
+
+    /**
+     * Memeriksa apakah film benar-benar sedang tayang di bioskop Indonesia
+     * (endpoint now_playing TMDB dengan region=ID, 3 halaman pertama).
+     */
+    public static void isNowPlayingInCinemas(int movieId, Callback<Boolean> callback) {
+        EXECUTOR.execute(() -> {
+            try {
+                boolean found = false;
+                for (int page = 1; page <= 3 && !found; page++) {
+                    JSONObject json = getJson(baseUri("/movie/now_playing")
+                            .appendQueryParameter("region", "ID")
+                            .appendQueryParameter("page", String.valueOf(page))
+                            .build().toString());
+                    JSONArray results = json.optJSONArray("results");
+                    if (results == null || results.length() == 0) break;
+                    for (int i = 0; i < results.length(); i++) {
+                        JSONObject o = results.optJSONObject(i);
+                        if (o != null && o.optInt("id", -1) == movieId) {
+                            found = true;
+                            break;
+                        }
+                    }
+                    if (page >= json.optInt("total_pages", 1)) break;
+                }
+                final boolean result = found;
+                MAIN.post(() -> callback.onSuccess(result));
             } catch (IOException e) {
                 String msg = friendlyMessage(e);
                 MAIN.post(() -> callback.onError(msg));

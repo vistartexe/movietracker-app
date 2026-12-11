@@ -25,6 +25,7 @@ public class Constants {
     public static final String GENRE_HORROR = "Horror";
     public static final String GENRE_ROMANCE = "Romance";
     public static final String GENRE_SCIFI = "Sci-Fi";
+    public static final String GENRE_FANTASY = "Fantasy";
 
 
     private Constants() {
